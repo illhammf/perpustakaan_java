@@ -118,6 +118,7 @@
                         <TableColumn fx:id="colDueDate" text="Jatuh Tempo" prefWidth="160"/>
                         <TableColumn fx:id="colStatus" text="Status" prefWidth="160"/>
                         <TableColumn fx:id="colFine" text="Denda" prefWidth="120"/>
+                        <TableColumn fx:id="colNote" text="Keterangan" prefWidth="280"/>
                     </columns>
                 </TableView>
             </VBox>

@@ -1,6 +1,7 @@
 package com.library.controller;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 import com.library.Session;
@@ -23,6 +24,9 @@ import javafx.stage.Stage;
 public class PustakawanController {
 
     private final LibraryService service = new LibraryService();
+
+    // ✅ denda per hari realtime
+    private static final int FINE_PER_DAY = 2000;
 
     // ===== SIDEBAR / HEADER =====
     @FXML private Label pageTitleLabel;
@@ -53,6 +57,10 @@ public class PustakawanController {
     @FXML private TableColumn<Loan, String> colDueDate;
     @FXML private TableColumn<Loan, String> colStatus;
     @FXML private TableColumn<Loan, Integer> colFine;
+
+    // ✅ kolom baru (keterangan telat / denda)
+    @FXML private TableColumn<Loan, String> colNote;
+
     @FXML private Label loanMsgLabel;
 
     private final ObservableList<Loan> loanData = FXCollections.observableArrayList();
@@ -77,8 +85,22 @@ public class PustakawanController {
         colDueDate.setCellValueFactory(c -> new javafx.beans.property.SimpleStringProperty(
                 c.getValue().getDueDate() == null ? "-" : c.getValue().getDueDate().toString()
         ));
+
+        // status dari DB (markOverdueLoans sudah update TERLAMBAT)
         colStatus.setCellValueFactory(c -> new javafx.beans.property.SimpleStringProperty(n(c.getValue().getStatus())));
-        colFine.setCellValueFactory(c -> new javafx.beans.property.SimpleObjectProperty<>(c.getValue().getFine()));
+
+        // ✅ Fine realtime: kalau belum return dan telat → hitung hari telat * 2000
+        colFine.setCellValueFactory(c ->
+                new javafx.beans.property.SimpleObjectProperty<>(computeRealtimeFine(c.getValue()))
+        );
+
+        // ✅ kolom keterangan
+        if (colNote != null) {
+            colNote.setCellValueFactory(c ->
+                    new javafx.beans.property.SimpleStringProperty(buildNote(c.getValue()))
+            );
+        }
+
         loanTable.setItems(loanData);
 
         if (searchBookField != null) searchBookField.setOnAction(e -> handleSearchBook());
@@ -199,7 +221,9 @@ public class PustakawanController {
 
     private void refreshLoans() {
         try {
+            // markOverdueLoans() ada di service.getActiveLoans()
             loanData.setAll(service.getActiveLoans());
+            loanTable.refresh();
         } catch (Exception ex) {
             DialogUtil.showError("Gagal load data peminjaman", ex);
         }
@@ -326,10 +350,12 @@ public class PustakawanController {
         try {
             service.updateLoanDates(selected.getId(), newLoan, newDue);
 
-            // update object lokal biar table langsung refresh
+            // update lokal biar responsif
             selected.setLoanDate(newLoan);
             selected.setDueDate(newDue);
-            loanTable.refresh();
+
+            // refresh dari DB biar status ikut benar (TERLAMBAT/DIPINJAM)
+            refreshLoans();
 
             setLoanMsgOk("Tanggal berhasil diperbarui (ID: " + selected.getId() + ")");
             DialogUtil.showSuccess("Berhasil", "Tanggal pinjam & jatuh tempo berhasil diperbarui.");
@@ -341,7 +367,7 @@ public class PustakawanController {
     }
 
     // ==========================
-    // RETURN
+    // RETURN (fine per hari = 2000)
     // ==========================
     @FXML
     public void handleReturnSelected() {
@@ -353,7 +379,7 @@ public class PustakawanController {
         }
 
         try {
-            service.returnBook(selected.getId(), 1000);
+            service.returnBook(selected.getId(), FINE_PER_DAY);
             setLoanMsgOk("Pengembalian sukses. Status & denda terupdate.");
             DialogUtil.showSuccess("Berhasil", "Buku berhasil dikembalikan.");
             refreshLoans();
@@ -428,6 +454,44 @@ public class PustakawanController {
 
         Optional<Book> res = dialog.showAndWait();
         return res.orElse(null);
+    }
+
+    // ==========================
+    // ✅ REALTIME FINE + NOTE
+    // ==========================
+    private int computeRealtimeFine(Loan l) {
+        if (l == null) return 0;
+
+        // kalau sudah dikembalikan → pakai fine DB (final)
+        if (l.getReturnDate() != null) return l.getFine();
+
+        LocalDate due = l.getDueDate();
+        if (due == null) return 0;
+
+        LocalDate today = LocalDate.now();
+        long lateDays = ChronoUnit.DAYS.between(due, today);
+
+        if (lateDays <= 0) return 0;
+        return (int) lateDays * FINE_PER_DAY;
+    }
+
+    private String buildNote(Loan l) {
+        if (l == null) return "";
+
+        if (l.getReturnDate() != null) {
+            // sudah kembali
+            if (l.getFine() > 0) return "Dikembalikan (denda final: " + l.getFine() + ")";
+            return "Dikembalikan (tanpa denda)";
+        }
+
+        LocalDate due = l.getDueDate();
+        if (due == null) return "Due date kosong";
+
+        LocalDate today = LocalDate.now();
+        long lateDays = ChronoUnit.DAYS.between(due, today);
+
+        if (lateDays <= 0) return "Aman (belum jatuh tempo)";
+        return "Telat " + lateDays + " hari • Estimasi denda: " + (lateDays * FINE_PER_DAY);
     }
 
     // ==========================

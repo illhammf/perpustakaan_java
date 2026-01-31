@@ -26,7 +26,9 @@ public class LoanDao {
         List<Loan> list = new ArrayList<>();
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
+
             ps.setInt(1, userId);
+
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(new Loan(
@@ -95,6 +97,7 @@ public class LoanDao {
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
+
             while (rs.next()) {
                 list.add(new Loan(
                         rs.getInt("id"),
@@ -163,6 +166,8 @@ public class LoanDao {
                 LocalDate today = LocalDate.now();
                 long lateDays = java.time.temporal.ChronoUnit.DAYS.between(row.dueDate, today);
                 int fine = (lateDays > 0) ? (int) lateDays * finePerDay : 0;
+
+                // catatan: status final saat kembali
                 String status = (lateDays > 0) ? "TERLAMBAT" : "DIKEMBALIKAN";
 
                 try (PreparedStatement ps = conn.prepareStatement("""
@@ -234,16 +239,27 @@ public class LoanDao {
     }
 
     // ==========================
-    // ✅ UPDATE TANGGAL (KE DATABASE)
+    // ✅ UPDATE TANGGAL (KE DATABASE + STATUS AUTO + RESET FINE AKTIF)
     // ==========================
     public void updateLoanDates(int loanId, LocalDate loanDate, LocalDate dueDate) throws Exception {
         if (loanId <= 0) throw new IllegalArgumentException("Loan ID tidak valid.");
         if (loanDate == null || dueDate == null) throw new IllegalArgumentException("Tanggal tidak boleh kosong.");
         if (dueDate.isBefore(loanDate)) throw new IllegalArgumentException("Jatuh tempo tidak boleh sebelum tanggal pinjam.");
 
+        // status otomatis mengikuti due_date vs hari ini
         String sql = """
             UPDATE loans
-            SET loan_date = ?, due_date = ?
+            SET loan_date = ?,
+                due_date  = ?,
+                status = CASE
+                    WHEN return_date IS NOT NULL THEN status
+                    WHEN ? < CURRENT_DATE THEN 'TERLAMBAT'
+                    ELSE 'DIPINJAM'
+                END,
+                fine = CASE
+                    WHEN return_date IS NOT NULL THEN fine
+                    ELSE 0
+                END
             WHERE id = ?
               AND return_date IS NULL
         """;
@@ -253,7 +269,8 @@ public class LoanDao {
 
             ps.setDate(1, Date.valueOf(loanDate));
             ps.setDate(2, Date.valueOf(dueDate));
-            ps.setInt(3, loanId);
+            ps.setDate(3, Date.valueOf(dueDate)); // untuk CASE (bandingkan ke CURRENT_DATE)
+            ps.setInt(4, loanId);
 
             int updated = ps.executeUpdate();
             if (updated <= 0) {
