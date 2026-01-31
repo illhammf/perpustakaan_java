@@ -66,44 +66,22 @@ Sistem ini memiliki **3 jenis pengguna**:
 
 ## 🗂️ Struktur Project
 perpustakaan_java/
-│
-├── library/
-│ ├── src/main/java/com/library/
-│ │ ├── controller/ # Controller JavaFX
-│ │ ├── dao/ # Data Access Object
-│ │ ├── model/ # Entity / Model
-│ │ ├── service/ # Business Logic
-│ │ ├── config/ # Konfigurasi Database
-│ │ └── util/ # Utility (Dialog, Session)
-│ │
-│ └── src/main/resources/
-│ ├── view/ # File FXML
-│ ├── assets/ # Gambar & icon
-│ └── css/ # Styling JavaFX
-│
-└── README.md
 
+library/
+    src/main/java/com/library/
+        controller/ # Controller JavaFX
+        dao/ # Data Access Object
+        model/ # Entity / Model
+        service/ # Business Logic
+        config/ # Konfigurasi Database
+        util/ # Utility (Dialog, Session)
 
----
+    src/main/resources/
+    view/ # File FXML
+    assets/ # Gambar & icon
+    css/ # Styling JavaFX
 
-## 🧠 Konsep Database
-- Relasi **One-to-Many**
-  - `roles → users`
-  - `users → loans`
-  - `books → loans`
-- Foreign key & constraint diterapkan
-- Transaksi SQL digunakan untuk:
-  - Peminjaman buku
-  - Pengembalian buku
-  - Update stok secara aman
-- Denda dihitung berdasarkan selisih tanggal (`due_date`)
-
----
-
-## 🚀 Cara Menjalankan Aplikasi
-1. Clone repository:
-   ```bash
-   git clone https://github.com/illhammf/perpustakaan_java.git
+    README.md
 
 ---
 
@@ -122,41 +100,22 @@ perpustakaan_java/
 ---
 
 ## 🚀 Cara Menjalankan Aplikasi
-1. Clone repository:
+1. **Clone repository:**
    ```bash
    git clone https://github.com/illhammf/perpustakaan_java.git
-
----
-
-## 🧠 Konsep Database
-- Relasi **One-to-Many**
-  - `roles → users`
-  - `users → loans`
-  - `books → loans`
-- Foreign key & constraint diterapkan
-- Transaksi SQL digunakan untuk:
-  - Peminjaman buku
-  - Pengembalian buku
-  - Update stok secara aman
-- Denda dihitung berdasarkan selisih tanggal (`due_date`)
-
----
-
-## 🚀 Cara Menjalankan Aplikasi
-1. Clone repository:
-   ```bash
-   git clone https://github.com/illhammf/perpustakaan_java.git
-2. Import database menggunakan file SQL
-3. Sesuaikan konfigurasi database di:
+2. **Import database menggunakan file SQL**
+3. **Sesuaikan konfigurasi database di:**
     ```bash
     com.library.config.Db
-4. Jalankan aplikasi melalui App.java
-5. Login menggunakan akun contoh:
-- Admin : admin / admin
-- Pustakawan : pustaka / pustaka
-- Mahasiswa : mhs001 / mhs001
+4. **Jalankan aplikasi melalui App.java**
+5. **Login menggunakan akun contoh:**
+- `Admin : admin / admin`
+- `Pustakawan : pustaka / pustaka`
+- `Mahasiswa : mhs001 / mhs001`
 
-📌 Catatan
+ ---
+
+## 📌 Catatan
 Password disimpan tanpa hashing (sesuai kebutuhan proyek akademik)
 Fokus utama proyek ini adalah logika sistem, bukan keamanan produksi
 Proyek ini cocok sebagai contoh penerapan:
@@ -167,7 +126,7 @@ Proyek ini cocok sebagai contoh penerapan:
 
 ---
 
-✨ Penutup
+## ✨ Penutup
 Sistem Informasi Perpustakaan Kampus ini diharapkan dapat menjadi contoh implementasi aplikasi desktop berbasis JavaFX yang terstruktur, fungsional, dan mudah dikembangkan lebih lanjut.
 
-📖 “Teknologi mempermudah proses, sistem yang baik mempermudah manusia.”
+# ***📖 “Teknologi mempermudah proses, sistem yang baik mempermudah manusia.”***
