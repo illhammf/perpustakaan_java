@@ -42,10 +42,10 @@ Sistem ini memiliki **3 jenis pengguna**:
 
 ## ⚙️ Fitur Utama
 - 🔐 Autentikasi & session login
-- 📚 Manajemen buku (judul, penulis, stok, deskripsi)
+- 📚 Manajemen buku (judul, penulis, stok, ISBN, penerbit, tahun terbit, kategori, cover, deskripsi)
 - 👤 Manajemen user & role
-- 🔄 Transaksi peminjaman & pengembalian
-- ⏱️ Perhitungan denda otomatis  
+- 🔄 Transaksi peminjaman & pengembalian (buku yang sama tidak bisa dipinjam dobel)
+- ⏱️ Perhitungan denda otomatis, sama untuk semua role dan terlihat selama buku belum kembali  
   > **Denda = jumlah hari terlambat × Rp 2.000**
 - 🗓️ Edit tanggal pinjam & jatuh tempo
 - 📊 Status pinjaman: `DIPINJAM`, `TERLAMBAT`, `DIKEMBALIKAN`
@@ -65,23 +65,31 @@ Sistem ini memiliki **3 jenis pengguna**:
 ---
 
 ## 🗂️ Struktur Project
+```text
 perpustakaan_java/
-
-library/
-    src/main/java/com/library/
-        controller/ # Controller JavaFX
-        dao/ # Data Access Object
-        model/ # Entity / Model
-        service/ # Business Logic
-        config/ # Konfigurasi Database
-        util/ # Utility (Dialog, Session)
-
-    src/main/resources/
-    view/ # File FXML
-    assets/ # Gambar & icon
-    css/ # Styling JavaFX
-
-    README.md
+├── README.md
+├── docs/
+│   ├── INSTALASI.md                 # Panduan instalasi lengkap
+│   ├── perpustakaan_kampus.sql      # Struktur tabel + data contoh
+│   └── ...                          # SKPL dan poster
+└── library/
+    ├── pom.xml
+    └── src/
+        ├── main/java/com/library/
+        │   ├── App.java             # Titik masuk, jalankan file ini
+        │   ├── LibraryApp.java      # Membuka jendela JavaFX
+        │   ├── Session.java         # User yang sedang login
+        │   ├── config/              # Koneksi database
+        │   ├── controller/          # Controller tiap halaman
+        │   ├── dao/                 # Query ke database
+        │   ├── model/               # Book, Loan, Role, User
+        │   ├── service/             # Validasi dan logika bisnis
+        │   └── util/                # Dialog, denda, cover buku
+        ├── main/resources/com/library/
+        │   ├── assets/              # Gambar dan cover buku
+        │   └── view/                # FXML dan CSS
+        └── test/java/com/library/   # Test otomatis
+```
 
 ---
 
@@ -100,24 +108,41 @@ library/
 ---
 
 ## 🚀 Cara Menjalankan Aplikasi
-1. **Clone repository:**
-   ```bash
-   git clone https://github.com/illhammf/perpustakaan_java.git
-2. **Import database menggunakan file SQL**
-3. **Sesuaikan konfigurasi database di:**
-    ```bash
-    com.library.config.Db
-4. **Jalankan aplikasi melalui App.java**
-5. **Login menggunakan akun contoh:**
-- `Admin : admin / admin`
-- `Pustakawan : pustaka / pustaka`
-- `Mahasiswa : mhs001 / mhs001`
 
- ---
+**Yang harus disiapkan:** Git, JDK 17 atau lebih baru, Maven, dan PostgreSQL.
+Belum punya, atau ada error? Ikuti [panduan instalasi lengkap](docs/INSTALASI.md).
+
+1. **Clone repository** (versi terbaru ada di branch `tambah_logika_loan`):
+   ```bash
+   git clone -b tambah_logika_loan https://github.com/illhammf/perpustakaan_java.git
+   cd perpustakaan_java
+   ```
+2. **Buat database dan import datanya:**
+   ```bash
+   psql -U postgres -c "CREATE DATABASE perpustakaan_kampus"
+   psql -U postgres -d perpustakaan_kampus -f docs/perpustakaan_kampus.sql
+   ```
+3. **Sesuaikan `USER` dan `PASS` PostgreSQL** di [`Db.java`](library/src/main/java/com/library/config/Db.java).
+4. **Jalankan aplikasi:**
+   ```bash
+   cd library
+   mvn javafx:run
+   ```
+   Atau buka `App.java` di VS Code, lalu klik **Run**.
+5. **Login dengan akun contoh:**
+
+   | Role | Username | Password |
+   |---|---|---|
+   | Admin | `admin` | `admin` |
+   | Pustakawan | `pustaka` | `pustaka` |
+   | Mahasiswa | `mhs001` | `mhs001` |
+
+---
 
 ## 📌 Catatan
-Password disimpan tanpa hashing (sesuai kebutuhan proyek akademik)
-Fokus utama proyek ini adalah logika sistem, bukan keamanan produksi
+- Password disimpan tanpa hashing (sesuai kebutuhan proyek akademik)
+- Fokus utama proyek ini adalah logika sistem, bukan keamanan produksi
+
 Proyek ini cocok sebagai contoh penerapan:
 - JavaFX
 - JDBC
