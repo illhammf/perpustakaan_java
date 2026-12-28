@@ -1,50 +1,46 @@
 package com.library.controller;
 
-import com.library.Session;
-import com.library.dao.BookDao;
-import com.library.dao.LoanDao;
-import com.library.model.Book;
-import com.library.model.Loan;
-import com.library.model.User;
-import com.library.util.CoverResolver;
-import com.library.util.DialogUtil;
-import com.library.util.FineCalculator;
-
-import javafx.beans.binding.Bindings;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.event.ActionEvent;
-import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.control.*;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.*;
-import javafx.stage.Modality;
-import javafx.stage.Stage;
-
 import java.net.URL;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.library.Session;
+import com.library.model.Book;
+import com.library.model.Loan;
+import com.library.model.User;
+import com.library.service.LibraryService;
+import com.library.service.LoanService;
+import com.library.util.CoverResolver;
+import com.library.util.DialogUtil;
+import com.library.util.TableColumns;
+import com.library.util.Text;
+import javafx.beans.binding.Bindings;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.TilePane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
+
 public class MahasiswaController {
 
-    // TOP
+    private static final int COVER_WIDTH = 232;
+    private static final int COVER_HEIGHT = 150;
+
     @FXML private TextField searchField;
-
-    // CONTENT
     @FXML private Label pageTitleLabel;
-    @FXML private ScrollPane bookScroll;
-    @FXML private TilePane tileBooks;
-
-    // LOGIN INFO
     @FXML private Label loginInfoLabel;
     @FXML private Label overdueLabel;
 
-    // PINJAMAN VIEW
+    // ===== KOLEKSI BUKU =====
+    @FXML private ScrollPane bookScroll;
+    @FXML private TilePane tileBooks;
+
+    // ===== PINJAMAN SAYA =====
     @FXML private VBox loanPane;
     @FXML private TableView<Loan> loanTable;
     @FXML private TableColumn<Loan, Integer> colLoanId;
@@ -53,493 +49,278 @@ public class MahasiswaController {
     @FXML private TableColumn<Loan, String> colDueDate;
     @FXML private TableColumn<Loan, String> colStatus;
     @FXML private TableColumn<Loan, Integer> colFine;
-
     @FXML private Button btnReturn;
 
-    private final BookDao bookDao = new BookDao();
-    private final LoanDao loanDao = new LoanDao();
+    private final LibraryService libraryService = new LibraryService();
+    private final LoanService loanService = new LoanService();
     private List<Book> allBooks = new ArrayList<>();
 
     @FXML
     public void initialize() {
-        try {
-            if (loginInfoLabel != null) loginInfoLabel.setText(buildLoginInfoText());
-            setupLoanTable();
+        User user = Session.getCurrentUser();
+        if (user != null) loginInfoLabel.setText("Login sebagai: " + user.getFullName() + " (" + user.getRoleName() + ")");
 
-            if (btnReturn != null) {
-                btnReturn.disableProperty().bind(Bindings.createBooleanBinding(() -> {
-                    Loan s = loanTable.getSelectionModel().getSelectedItem();
-                    if (s == null) return true;
-                    String st = s.getStatus();
-                    if (st == null) return true;
-                    st = st.toUpperCase();
-                    return !(st.equals("DIPINJAM") || st.equals("TERLAMBAT"));
-                }, loanTable.getSelectionModel().selectedItemProperty()));
-            }
+        TableColumns.loan(colLoanId, colBookTitle, colLoanDate, colDueDate, colStatus, colFine);
+        btnReturn.disableProperty().bind(Bindings.createBooleanBinding(
+                () -> !isActive(loanTable.getSelectionModel().getSelectedItem()),
+                loanTable.getSelectionModel().selectedItemProperty()));
 
-            goHome(null);
-
-            loadBooksToTiles();
-            loadLoans();
-
-        } catch (Exception ex) {
-            handleException("Gagal memuat halaman Mahasiswa", ex, true);
-        }
+        loadBooks();
+        loadLoans();
+        goHome(null);
     }
 
-    private String buildLoginInfoText() {
-        String base = "Login sebagai: (Mahasiswa)";
-        try {
-            User u = Session.getCurrentUser();
-            if (u != null) {
-                String name = u.getFullName() == null ? "" : u.getFullName().trim();
-                String role = u.getRoleName() == null ? "" : u.getRoleName().trim();
-                if (!name.isBlank() && !role.isBlank()) return "Login sebagai: " + name + " (" + role + ")";
-                if (!name.isBlank()) return "Login sebagai: " + name;
-            }
-        } catch (Exception ignored) {}
-        return base;
-    }
-
-    private void setupLoanTable() {
-        colLoanId.setCellValueFactory(data -> new javafx.beans.property.SimpleObjectProperty<>(data.getValue().getId()));
-        colBookTitle.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(n(data.getValue().getBookTitle())));
-
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        colLoanDate.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
-                data.getValue().getLoanDate() == null ? "-" : data.getValue().getLoanDate().format(fmt)
-        ));
-        colDueDate.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
-                data.getValue().getDueDate() == null ? "-" : data.getValue().getDueDate().format(fmt)
-        ));
-        colStatus.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(n(data.getValue().getStatus())));
-        colFine.setCellValueFactory(data -> new javafx.beans.property.SimpleObjectProperty<>(FineCalculator.fineOf(data.getValue(), LocalDate.now())));
+    private static boolean isActive(Loan loan) {
+        return loan != null && loan.getReturnDate() == null;
     }
 
     // ==========================
-    // NAV (SIDEBAR)
+    // MENU
     // ==========================
-    @FXML public void goHome(ActionEvent e) {
-        if (pageTitleLabel != null) pageTitleLabel.setText("Rekomendasi / Koleksi Buku");
-        showBooksView();
-        renderTiles(allBooks);
+    @FXML
+    public void goHome(ActionEvent e) {
+        showBooks("Rekomendasi / Koleksi Buku", allBooks);
     }
 
-    @FXML public void goCari(ActionEvent e) {
-        if (pageTitleLabel != null) pageTitleLabel.setText("Cari & Pinjam Buku");
-        showBooksView();
-
-        String q = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase();
-        if (q.isBlank()) renderTiles(allBooks);
-        else renderTiles(filterBooks(q));
+    @FXML
+    public void goCari(ActionEvent e) {
+        showBooks("Cari & Pinjam Buku", filterBooks(keyword()));
     }
 
-    @FXML public void goPinjaman(ActionEvent e) {
-        if (pageTitleLabel != null) pageTitleLabel.setText("Pinjaman Saya");
-        showLoansView();
+    @FXML
+    public void goPinjaman(ActionEvent e) {
+        showPage("Pinjaman Saya", false);
         loadLoans();
     }
 
-    private void showBooksView() {
-        if (bookScroll != null) { bookScroll.setVisible(true); bookScroll.setManaged(true); }
-        if (loanPane != null) { loanPane.setVisible(false); loanPane.setManaged(false); }
+    private void showBooks(String title, List<Book> books) {
+        showPage(title, true);
+        tileBooks.getChildren().setAll(books.stream().map(this::createBookCard).toList());
     }
 
-    private void showLoansView() {
-        if (bookScroll != null) { bookScroll.setVisible(false); bookScroll.setManaged(false); }
-        if (loanPane != null) { loanPane.setVisible(true); loanPane.setManaged(true); }
+    private void showPage(String title, boolean books) {
+        pageTitleLabel.setText(title);
+        Navigator.setShown(bookScroll, books);
+        Navigator.setShown(loanPane, !books);
+    }
+
+    @FXML
+    public void handleRefresh(ActionEvent e) {
+        searchField.setText("");
+        loadBooks();
+        loadLoans();
+        goHome(null);
+        DialogUtil.showSuccess("Berhasil", "Data berhasil diperbarui.");
+    }
+
+    @FXML
+    public void handleLogout(ActionEvent event) {
+        Navigator.logout((Node) event.getSource());
     }
 
     // ==========================
-    // LOAD BUKU
+    // KOLEKSI BUKU
     // ==========================
-    private void loadBooksToTiles() {
+    private void loadBooks() {
         try {
-            allBooks = bookDao.findAll();
-            if (allBooks == null) allBooks = new ArrayList<>();
-            renderTiles(allBooks);
-
+            allBooks = libraryService.getAllBooks();
             if (allBooks.isEmpty()) {
                 DialogUtil.showInfo("Koleksi kosong", "Belum ada buku di database. Silakan hubungi pustakawan untuk menambahkan data buku.");
             }
         } catch (Exception ex) {
-            handleException("Gagal memuat data buku", ex, false);
+            DialogUtil.showError("Gagal memuat data buku", ex);
         }
     }
 
-    private void renderTiles(List<Book> books) {
-        if (tileBooks == null) return;
+    @FXML
+    public void handleSearchTop(ActionEvent e) {
+        String keyword = keyword();
+        goCari(null);
 
-        tileBooks.getChildren().clear();
-        if (books == null) return;
-
-        for (Book b : books) {
-            if (b == null) continue;
-            tileBooks.getChildren().add(createBookCard(b));
+        int found = tileBooks.getChildren().size();
+        if (keyword.isEmpty()) {
+            DialogUtil.showInfo("Kata kunci kosong", "Kamu belum mengetik kata kunci. Menampilkan semua buku.");
+        } else if (found == 0) {
+            DialogUtil.showInfo("Tidak ditemukan", "Buku tidak ditemukan untuk kata kunci: " + keyword);
+        } else {
+            DialogUtil.showSuccess("Hasil pencarian", "Ditemukan " + found + " buku untuk kata kunci: " + keyword);
         }
+    }
+
+    private String keyword() {
+        return Text.trimmed(searchField.getText()).toLowerCase();
+    }
+
+    private List<Book> filterBooks(String keyword) {
+        return allBooks.stream()
+                .filter(b -> Text.orEmpty(b.getTitle()).toLowerCase().contains(keyword)
+                        || Text.orEmpty(b.getAuthor()).toLowerCase().contains(keyword))
+                .toList();
     }
 
     private VBox createBookCard(Book b) {
-        VBox card = new VBox(10);
+        StackPane coverBox = new StackPane(createCover(b));
+        coverBox.getStyleClass().add("book-cover");
+        coverBox.setPrefSize(COVER_WIDTH, COVER_HEIGHT);
+        coverBox.setMinSize(COVER_WIDTH, COVER_HEIGHT);
+        coverBox.setMaxSize(COVER_WIDTH, COVER_HEIGHT);
+
+        Label title = styledLabel(b.getTitle(), "book-title");
+        title.setWrapText(true);
+        Label meta = styledLabel(dashIfBlank(b.getAuthor()) + " • Stok: " + b.getStock(), "book-meta");
+        meta.setWrapText(true);
+
+        VBox card = new VBox(10, coverBox, title, meta, createBorrowButton("Pinjam", b));
         card.getStyleClass().add("book-card");
         card.setPrefWidth(260);
         card.setMinHeight(360);
-
-        StackPane coverBox = new StackPane();
-        coverBox.getStyleClass().add("book-cover");
-        coverBox.setPrefSize(232, 150);
-        coverBox.setMinSize(232, 150);
-        coverBox.setMaxSize(232, 150);
-
-        ImageView iv = new ImageView();
-        iv.setFitWidth(232);
-        iv.setFitHeight(150);
-        iv.setPreserveRatio(false);
-
-        boolean loaded = tryLoadCover(iv, b);
-        if (loaded) coverBox.getChildren().add(iv);
-        else {
-            Label no = new Label("No Cover");
-            no.getStyleClass().add("no-cover");
-            coverBox.getChildren().add(no);
-        }
-
-        Label title = new Label(n(b.getTitle()));
-        title.getStyleClass().add("book-title");
-        title.setWrapText(true);
-
-        Label meta = new Label((b.getAuthor() == null ? "-" : b.getAuthor()) + " • Stok: " + b.getStock());
-        meta.getStyleClass().add("book-meta");
-        meta.setWrapText(true);
-
-        Button btnBorrow = new Button("Pinjam");
-        btnBorrow.getStyleClass().add("btn-primary");
-        btnBorrow.setDisable(b.getStock() <= 0);
-
-        btnBorrow.setOnAction(e -> {
-            if (b.getStock() <= 0) {
-                DialogUtil.showWarning("Stok habis", "Maaf, stok buku ini sedang habis sehingga tidak bisa dipinjam.");
-                return;
-            }
-            confirmBorrow(b);
-        });
-
-        card.getChildren().addAll(coverBox, title, meta, btnBorrow);
         card.setOnMouseClicked(e -> showBookDetail(b));
-
         return card;
     }
 
-    private boolean tryLoadCover(ImageView iv, Book b) {
+    private Node createCover(Book b) {
         URL url = CoverResolver.resolve(b.getCoverPath(), b.getId()).orElse(null);
-        if (url == null) return false;
+        Image image = url == null ? null : new Image(url.toExternalForm());
+        if (image == null || image.isError()) return styledLabel("No Cover", "no-cover");
 
-        Image image = new Image(url.toExternalForm());
-        if (image.isError()) return false;
-        iv.setImage(image);
-        return true;
+        ImageView view = new ImageView(image);
+        view.setFitWidth(COVER_WIDTH);
+        view.setFitHeight(COVER_HEIGHT);
+        view.setPreserveRatio(false);
+        return view;
+    }
+
+    private Button createBorrowButton(String text, Book b) {
+        Button button = new Button(text);
+        button.getStyleClass().add("btn-primary");
+        button.setDisable(b.getStock() <= 0);
+        button.setOnAction(e -> confirmBorrow(b));
+        return button;
+    }
+
+    private static Label styledLabel(String text, String styleClass) {
+        Label label = new Label(Text.orEmpty(text));
+        label.getStyleClass().add(styleClass);
+        return label;
     }
 
     private void showBookDetail(Book b) {
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("Detail Buku");
         dialog.initModality(Modality.APPLICATION_MODAL);
-
-        ButtonType closeBtn = new ButtonType("Tutup", ButtonBar.ButtonData.CANCEL_CLOSE);
-        dialog.getDialogPane().getButtonTypes().add(closeBtn);
+        dialog.getDialogPane().getButtonTypes().add(new ButtonType("Tutup", ButtonBar.ButtonData.CANCEL_CLOSE));
 
         VBox root = new VBox(12);
         root.setStyle("-fx-padding:16; -fx-background-color:white;");
 
-        Label t = new Label(n(b.getTitle()));
-        t.setStyle("-fx-font-size:18px; -fx-font-weight:900; -fx-text-fill:#0f172a;");
+        Label title = new Label(Text.orEmpty(b.getTitle()));
+        title.setStyle("-fx-font-size:18px; -fx-font-weight:900; -fx-text-fill:#0f172a;");
+        Label author = new Label("Penulis: " + dashIfBlank(b.getAuthor()));
+        author.setStyle("-fx-text-fill:#334155; -fx-font-weight:700;");
+        Label stock = new Label("Stok: " + b.getStock());
+        stock.setStyle("-fx-text-fill:#64748b; -fx-font-weight:800;");
 
-        Label a = new Label("Penulis: " + nDash(b.getAuthor()));
-        a.setStyle("-fx-text-fill:#334155; -fx-font-weight:700;");
+        String description = Text.trimmed(b.getDescription());
+        Label descriptionLabel = new Label(description.isEmpty() ? "Deskripsi belum tersedia." : description);
+        descriptionLabel.setStyle("-fx-text-fill:#334155;");
+        descriptionLabel.setWrapText(true);
+        root.getChildren().addAll(title, author, stock, new Separator(), new Label("Deskripsi:"), descriptionLabel);
 
-        Label s = new Label("Stok: " + b.getStock());
-        s.setStyle("-fx-text-fill:#64748b; -fx-font-weight:800;");
+        String extra = buildExtraInfo(b);
+        if (!extra.isEmpty()) {
+            Label extraLabel = new Label(extra);
+            extraLabel.setStyle("-fx-text-fill:#64748b;");
+            extraLabel.setWrapText(true);
+            root.getChildren().addAll(new Separator(), new Label("Info tambahan:"), extraLabel);
+        }
 
-        String desc = getBookDescriptionSafe(b);
-        Label descLabel = new Label(desc.isBlank() ? "Deskripsi belum tersedia." : desc);
-        descLabel.setStyle("-fx-text-fill:#334155;");
-        descLabel.setWrapText(true);
-
-        String extra = buildExtraInfoSafe(b);
-        Label extraLabel = new Label(extra.isBlank() ? "" : extra);
-        extraLabel.setStyle("-fx-text-fill:#64748b;");
-        extraLabel.setWrapText(true);
-
-        Button borrow = new Button("Pinjam Buku");
-        borrow.getStyleClass().add("btn-primary");
-        borrow.setDisable(b.getStock() <= 0);
+        Button borrow = createBorrowButton("Pinjam Buku", b);
         borrow.setOnAction(e -> {
             dialog.close();
             confirmBorrow(b);
         });
-
-        root.getChildren().addAll(t, a, s, new Separator(), new Label("Deskripsi:"), descLabel);
-
-        if (!extra.isBlank()) {
-            root.getChildren().addAll(new Separator(), new Label("Info tambahan:"), extraLabel);
-        }
         root.getChildren().add(borrow);
 
         dialog.getDialogPane().setContent(root);
         dialog.showAndWait();
     }
 
-    private String getBookDescriptionSafe(Book b) {
-        try {
-            Object d = b.getClass().getMethod("getDescription").invoke(b);
-            return d == null ? "" : d.toString().trim();
-        } catch (Exception ignored) {}
-        return "";
+    private static String buildExtraInfo(Book b) {
+        List<String> lines = new ArrayList<>();
+        addInfo(lines, "ISBN", b.getIsbn());
+        addInfo(lines, "Publisher", b.getPublisher());
+        addInfo(lines, "Kategori", b.getCategory());
+        addInfo(lines, "Tahun", b.getPublishYear() == null ? null : b.getPublishYear().toString());
+        return String.join("\n", lines);
     }
 
-    private String buildExtraInfoSafe(Book b) {
-        StringBuilder sb = new StringBuilder();
-
-        try {
-            Object isbn = b.getClass().getMethod("getIsbn").invoke(b);
-            if (isbn != null && !isbn.toString().isBlank()) sb.append("ISBN: ").append(isbn).append("\n");
-        } catch (Exception ignored) {}
-
-        try {
-            Object pub = b.getClass().getMethod("getPublisher").invoke(b);
-            if (pub != null && !pub.toString().isBlank()) sb.append("Publisher: ").append(pub).append("\n");
-        } catch (Exception ignored) {}
-
-        try {
-            Object cat = b.getClass().getMethod("getCategory").invoke(b);
-            if (cat != null && !cat.toString().isBlank()) sb.append("Kategori: ").append(cat).append("\n");
-        } catch (Exception ignored) {}
-
-        try {
-            Object year = b.getClass().getMethod("getPublishYear").invoke(b);
-            if (year != null) sb.append("Tahun: ").append(year).append("\n");
-        } catch (Exception ignored) {}
-
-        return sb.toString().trim();
+    private static void addInfo(List<String> lines, String name, String value) {
+        if (value != null && !value.isBlank()) lines.add(name + ": " + value);
     }
 
-    private String nDash(String s) {
-        return (s == null || s.isBlank()) ? "-" : s;
+    private static String dashIfBlank(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 
+    // ==========================
+    // PINJAM & KEMBALIKAN
+    // ==========================
     private void confirmBorrow(Book b) {
-        if (b == null) {
-            DialogUtil.showError("Data tidak valid", "Data buku tidak valid (null).");
-            return;
-        }
-
-        Integer userId = getSessionUserId();
-        if (userId == null) {
-            DialogUtil.showError("Session habis", "Session user tidak terbaca. Silakan login ulang.");
-            goToLoginSafely();
-            return;
-        }
-
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Konfirmasi");
-        confirm.setHeaderText("Pinjam buku: " + n(b.getTitle()));
-        confirm.setContentText("Due date otomatis (7 hari). Lanjut?");
-
-        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+        User user = currentUserOrLogin();
+        if (user == null) return;
+        if (!DialogUtil.confirm("Konfirmasi", "Pinjam buku: " + Text.orEmpty(b.getTitle()),
+                "Due date otomatis (" + LoanService.LOAN_DAYS + " hari). Lanjut?")) return;
 
         try {
-            loanDao.borrowBookTx(userId, b.getId(), 7);
-
+            loanService.borrowBook(user.getId(), b.getId());
             DialogUtil.showSuccess("Berhasil", "Buku berhasil dipinjam. Silakan cek menu Pinjaman Saya.");
-            loadBooksToTiles();
-            loadLoans();
+            loadBooks();
             goPinjaman(null);
-
+        } catch (IllegalStateException ex) {
+            DialogUtil.showWarning("Tidak bisa dipinjam", ex.getMessage());
         } catch (Exception ex) {
-            String msg = ex.getMessage() == null ? "" : ex.getMessage().toLowerCase();
-            if (msg.contains("stock") || msg.contains("stok")) {
-                DialogUtil.showWarning("Stok habis", "Stok buku sudah habis saat proses peminjaman.");
-            } else if (msg.contains("duplicate") || msg.contains("sudah") || msg.contains("already")) {
-                DialogUtil.showWarning("Sudah dipinjam", "Buku ini sudah kamu pinjam / masih berstatus aktif.");
-            } else {
-                DialogUtil.showError("Gagal meminjam buku", ex);
-            }
+            DialogUtil.showError("Gagal meminjam buku", ex);
         }
     }
 
     @FXML
     public void handleReturnSelected(ActionEvent e) {
         Loan selected = loanTable.getSelectionModel().getSelectedItem();
-        if (selected == null) {
-            DialogUtil.showInfo("Belum dipilih", "Pilih pinjaman yang ingin dikembalikan terlebih dahulu.");
-            return;
-        }
+        if (!isActive(selected)) return; // tombolnya juga nonaktif
 
-        Integer userId = getSessionUserId();
-        if (userId == null) {
-            DialogUtil.showError("Session habis", "Silakan login ulang.");
-            goToLoginSafely();
-            return;
-        }
-
-        // pastikan milik user ini
-        try {
-            int loanUserId = selected.getUserId();
-            if (loanUserId != userId) {
-                DialogUtil.showError("Akses ditolak", "Anda hanya dapat mengembalikan pinjaman Anda sendiri.");
-                return;
-            }
-        } catch (Exception ignored) {}
-
-        String status = selected.getStatus() == null ? "" : selected.getStatus().toUpperCase();
-        if (!status.equals("DIPINJAM") && !status.equals("TERLAMBAT")) {
-            DialogUtil.showWarning("Tidak bisa dikembalikan", "Pinjaman ini tidak dalam status yang bisa dikembalikan.");
-            return;
-        }
-
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Konfirmasi Pengembalian");
-        confirm.setHeaderText("Kembalikan buku: " + n(selected.getBookTitle()));
-        confirm.setContentText("Jika terlambat, sistem akan menghitung denda otomatis.");
-
-        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+        if (!DialogUtil.confirm("Konfirmasi Pengembalian", "Kembalikan buku: " + Text.orEmpty(selected.getBookTitle()),
+                "Jika terlambat, sistem akan menghitung denda otomatis.")) return;
 
         try {
-            loanDao.returnBookTx(selected.getId());
-
+            loanService.returnBook(selected.getId());
             DialogUtil.showSuccess("Berhasil", "Buku berhasil dikembalikan.");
-            loadBooksToTiles();
+            loadBooks();
             loadLoans();
-            goPinjaman(null);
-
         } catch (Exception ex) {
             DialogUtil.showError("Gagal mengembalikan buku", ex);
         }
     }
 
-    private Integer getSessionUserId() {
-        try { return (Integer) Session.class.getMethod("getUserId").invoke(null); } catch (Exception ignored) {}
-        try { return (Integer) Session.class.getField("userId").get(null); } catch (Exception ignored) {}
-        try {
-            Object u = Session.class.getMethod("getCurrentUser").invoke(null);
-            if (u != null) return (Integer) u.getClass().getMethod("getId").invoke(u);
-        } catch (Exception ignored) {}
-        return null;
-    }
-
-    // ==========================
-    // TOP SEARCH & REFRESH
-    // ==========================
-    @FXML
-    public void handleSearchTop(ActionEvent e) {
-        try {
-            String q = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase();
-
-            if (q.isBlank()) {
-                renderTiles(allBooks);
-                DialogUtil.showInfo("Kata kunci kosong", "Kamu belum mengetik kata kunci. Menampilkan semua buku.");
-                return;
-            }
-
-            List<Book> filtered = filterBooks(q);
-            renderTiles(filtered);
-
-            if (filtered.isEmpty()) {
-                DialogUtil.showInfo("Tidak ditemukan", "Buku tidak ditemukan untuk kata kunci: " + q);
-            } else {
-                DialogUtil.showSuccess("Hasil pencarian", "Ditemukan " + filtered.size() + " buku untuk kata kunci: " + q);
-            }
-
-            goCari(null);
-
-        } catch (Exception ex) {
-            DialogUtil.showError("Pencarian gagal", ex);
+    /** User yang sedang login, atau null setelah diarahkan ke halaman login. */
+    private User currentUserOrLogin() {
+        User user = Session.getCurrentUser();
+        if (user == null) {
+            DialogUtil.showError("Session habis", "Session user tidak terbaca. Silakan login ulang.");
+            Navigator.logout(tileBooks);
         }
+        return user;
     }
 
-    private List<Book> filterBooks(String q) {
-        List<Book> filtered = new ArrayList<>();
-        for (Book b : allBooks) {
-            if (b == null) continue;
-            String t = b.getTitle() == null ? "" : b.getTitle().toLowerCase();
-            String a = b.getAuthor() == null ? "" : b.getAuthor().toLowerCase();
-            if (t.contains(q) || a.contains(q)) filtered.add(b);
-        }
-        return filtered;
-    }
-
-    @FXML
-    public void handleRefresh(ActionEvent e) {
-        try {
-            searchField.setText("");
-            loadBooksToTiles();
-            loadLoans();
-            goHome(null);
-            DialogUtil.showSuccess("Berhasil", "Data berhasil diperbarui.");
-        } catch (Exception ex) {
-            DialogUtil.showError("Refresh gagal", ex);
-        }
-    }
-
-    // ==========================
-    // LOAD LOANS
-    // ==========================
     @FXML
     public void loadLoans() {
+        User user = Session.getCurrentUser();
+        if (user == null) return;
         try {
-            Integer userId = getSessionUserId();
-            if (userId == null) {
-                loanTable.setItems(FXCollections.observableArrayList());
-                if (overdueLabel != null) overdueLabel.setText("");
-                return;
-            }
-
-            loanDao.markOverdueLoans();
-            List<Loan> loans = loanDao.findLoansByUser(userId);
-            int overdue = loanDao.countOverdueByUser(userId);
-
-            if (overdueLabel != null) {
-                if (overdue > 0) overdueLabel.setText("⚠ Pinjaman terlambat: " + overdue + " — segera kembalikan.");
-                else overdueLabel.setText("");
-            }
-
-            ObservableList<Loan> data = FXCollections.observableArrayList(loans == null ? new ArrayList<>() : loans);
-            loanTable.setItems(data);
-
+            loanTable.getItems().setAll(loanService.getLoansByUser(user.getId()));
+            int overdue = loanService.countOverdue(user.getId());
+            overdueLabel.setText(overdue == 0 ? "" : "⚠ Pinjaman terlambat: " + overdue + " — segera kembalikan.");
         } catch (Exception ex) {
             DialogUtil.showError("Gagal memuat data pinjaman", ex);
         }
     }
-
-    // ==========================
-    // LOGOUT
-    // ==========================
-    @FXML
-    public void handleLogout(ActionEvent event) {
-        try {
-            try { Session.class.getMethod("clear").invoke(null); } catch (Exception ignored) {}
-
-            Stage stage = (Stage) ((Button) event.getSource()).getScene().getWindow();
-            Parent root = FXMLLoader.load(getClass().getResource("/com/library/view/Login.fxml"));
-            stage.getScene().setRoot(root); // scene tetap sama supaya app.css tidak hilang
-
-        } catch (Exception ex) {
-            DialogUtil.showError("Logout gagal", ex);
-        }
-    }
-
-    private void goToLoginSafely() {
-        try {
-            Stage stage = (Stage) tileBooks.getScene().getWindow();
-            Parent root = FXMLLoader.load(getClass().getResource("/com/library/view/Login.fxml"));
-            stage.getScene().setRoot(root);
-        } catch (Exception ignored) {}
-    }
-
-    private void handleException(String title, Exception ex, boolean fatal) {
-        DialogUtil.showError(title, ex);
-        if (fatal) goToLoginSafely();
-    }
-
-    private String n(String s) { return s == null ? "" : s; }
 }

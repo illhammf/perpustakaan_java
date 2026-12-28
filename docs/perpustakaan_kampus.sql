@@ -142,9 +142,9 @@ INSERT INTO roles(name) VALUES
 
 -- Users (password_hash anggap password biasa sesuai UserDao)
 INSERT INTO users(username, password_hash, full_name, role_id) VALUES
-('admin',   'admin',   'Administrator',      (SELECT id FROM roles WHERE name='ADMIN')),
-('pustaka', 'pustaka', 'Petugas Pustakawan', (SELECT id FROM roles WHERE name='PUSTAKAWAN')),
-('mhs001',  'mhs001',  'Mahasiswa 001',      (SELECT id FROM roles WHERE name='MAHASISWA'));
+('admin',   'admin123',   'Administrator',      (SELECT id FROM roles WHERE name='ADMIN')),
+('pustaka', 'pustaka123', 'Petugas Pustakawan', (SELECT id FROM roles WHERE name='PUSTAKAWAN')),
+('mhs001',  'mhs123',     'Mahasiswa 001',      (SELECT id FROM roles WHERE name='MAHASISWA'));
 
 -- Books contoh
 INSERT INTO books(isbn, title, author, publisher, publish_year, category, stock, cover_path, description) VALUES

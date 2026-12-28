@@ -1,12 +1,10 @@
-/* ===== ROOT ===== */
-.root {
-    -fx-font-family: "Segoe UI";
-}
+/* Style semua dashboard. Font, latar, dan halaman login ada di app.css. */
 
 /* ===== TOPBAR ===== */
 .topbar {
     -fx-background-color: #0b3a55;
     -fx-padding: 14 18 14 18;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.18), 10, 0.2, 0, 2);
 }
 
 .topbar-title {
@@ -25,9 +23,12 @@
 }
 
 .topbar-btn {
+    -fx-background-color: rgba(255,255,255,0.12);
+    -fx-text-fill: white;
+    -fx-font-weight: 800;
     -fx-background-radius: 12;
     -fx-padding: 8 14 8 14;
-    -fx-font-weight: 800;
+    -fx-cursor: hand;
 }
 
 /* ===== SIDEBAR ===== */
@@ -43,9 +44,10 @@
 }
 
 .sidebar-line {
-    -fx-min-height: 1;
-    -fx-pref-height: 1;
     -fx-background-color: rgba(255,255,255,0.25);
+    -fx-min-height: 1;
+    -fx-max-height: 1;
+    -fx-pref-height: 1;
 }
 
 .sidebar-btn {
@@ -78,9 +80,9 @@
 }
 
 .content {
+    -fx-padding: 18;
     -fx-background-color: white;
     -fx-background-radius: 18;
-    -fx-padding: 18;
     -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.10), 14, 0, 0, 4);
 }
 
@@ -142,6 +144,7 @@
     -fx-font-weight: 900;
     -fx-background-radius: 12;
     -fx-padding: 8 14 8 14;
+    -fx-cursor: hand;
 }
 
 .btn-primary:hover {
@@ -159,6 +162,7 @@
 /* sub title di topbar */
 .topbar-sub {
     -fx-text-fill: rgba(255,255,255,0.85);
+    -fx-font-size: 12px;
     -fx-font-weight: 700;
 }
 
@@ -169,8 +173,13 @@
 
 /* label item sidebar (kalau masih dipakai) */
 .sidebar-item {
+    -fx-background-color: transparent;
     -fx-text-fill: rgba(255,255,255,0.85);
     -fx-font-weight: 800;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 10 10 10 10;
+    -fx-background-radius: 10;
+    -fx-cursor: hand;
 }
 
 /* msg */
@@ -181,11 +190,12 @@
 
 /* Table selection styling: make selected row background fill rounded area and match blue theme */
 .table-view {
-    -fx-selection-bar: #2b82d9; /* primary blue */
-    -fx-selection-bar-non-focused: rgba(43,130,217,0.7);
     -fx-background-radius: 12;
     -fx-border-radius: 12;
-    -fx-padding: 6; /* reduce gap so selection reaches edges */
+    -fx-border-color: #e5e7eb;
+    -fx-selection-bar: #2b82d9;
+    -fx-selection-bar-non-focused: rgba(43,130,217,0.7);
+    -fx-padding: 6;
 }
 
 .table-view .table-row-cell {
@@ -210,4 +220,50 @@
 /* Column header tweak to match the card look */
 .table-view .column-header-background {
     -fx-background-color: transparent;
+}
+
+/* ===== KARTU, PENCARIAN, TOMBOL SEKUNDER ===== */
+.topbar-btn:hover {
+    -fx-background-color: rgba(255,255,255,0.18);
+}
+
+.sidebar-item:hover {
+    -fx-background-color: rgba(255,255,255,0.10);
+}
+
+.card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-radius: 16;
+    -fx-border-color: #e5e7eb;
+    -fx-padding: 14;
+}
+
+.muted {
+    -fx-text-fill: #64748b;
+}
+
+.search-field {
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-border-color: #cbd5e1;
+    -fx-padding: 8 12 8 12;
+}
+
+.btn-ghost {
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #0f172a;
+    -fx-font-weight: 800;
+    -fx-background-radius: 999;
+    -fx-padding: 8 14 8 14;
+    -fx-cursor: hand;
+}
+
+.btn-ghost:hover {
+    -fx-background-color: #e2e8f0;
+}
+
+.table-view .column-header .label {
+    -fx-font-weight: 800;
+    -fx-text-fill: #0f172a;
 }

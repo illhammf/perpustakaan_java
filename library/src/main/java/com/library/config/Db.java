@@ -22,6 +22,25 @@ public class Db {
                 setting(FILE, "db.url"), setting(FILE, "db.user"), setting(FILE, "db.password"));
     }
 
+    /** Menjalankan beberapa query sebagai satu transaksi: semua berhasil, atau semua dibatalkan. */
+    public static void inTransaction(TransactionWork work) throws Exception {
+        try (Connection conn = getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                work.run(conn);
+                conn.commit();
+            } catch (Exception ex) {
+                conn.rollback();
+                throw ex;
+            }
+        }
+    }
+
+    @FunctionalInterface
+    public interface TransactionWork {
+        void run(Connection conn) throws Exception;
+    }
+
     static String setting(Properties file, String key) throws SQLException {
         String value = System.getProperty(key, file.getProperty(key));
         if (value == null) {

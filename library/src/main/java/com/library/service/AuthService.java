@@ -8,9 +8,7 @@ public class AuthService {
     private final UserDao userDao = new UserDao();
 
     public User login(String username, String password) throws Exception {
-        // Pastikan: di DB kamu password disimpan plain / hash?
-        // Dari screenshot kamu: password_hash berisi plain (admin123 dll),
-        // jadi sementara compare langsung.
+        // Catatan: password masih disimpan dan dibandingkan sebagai teks biasa
         return userDao.findByUsernameAndPassword(username, password);
     }
 }

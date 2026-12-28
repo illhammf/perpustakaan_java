@@ -5,11 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDate;
+
 import com.library.TestDb;
+import com.library.config.Db;
 import com.library.model.Book;
 import com.library.model.Loan;
 import com.library.service.AdminService;
 import com.library.service.LibraryService;
+import com.library.service.LoanService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -22,6 +26,7 @@ class DaoIntegrationTest {
     private final LoanDao loanDao = new LoanDao();
     private final BookDao bookDao = new BookDao();
     private final LibraryService library = new LibraryService();
+    private final LoanService loans = new LoanService();
     private final AdminService admin = new AdminService();
 
     @BeforeEach
@@ -65,6 +70,33 @@ class DaoIntegrationTest {
         loanDao.returnBookTx(1);
         loanDao.borrowBookTx(MHS, 1, 7);
         assertEquals(2, loanDao.findLoansByUser(MHS).size());
+    }
+
+    @Test
+    void editTanggalMenyesuaikanStatus() throws Exception {
+        LocalDate today = LocalDate.now();
+        loans.updateLoanDates(1, today.minusDays(9), today.minusDays(2));
+        assertEquals("TERLAMBAT", loanDao.findActiveLoans().get(0).getStatus());
+        loans.updateLoanDates(1, today, today.plusDays(7));
+        Loan loan = loanDao.findActiveLoans().get(0);
+        assertEquals("DIPINJAM", loan.getStatus());
+        assertEquals(today.plusDays(7), loan.getDueDate());
+    }
+
+    @Test
+    void jatuhTempoSebelumTanggalPinjamDitolak() {
+        LocalDate today = LocalDate.now();
+        assertThrows(IllegalArgumentException.class, () -> loans.updateLoanDates(1, today, today.minusDays(1)));
+    }
+
+    @Test
+    void transaksiYangGagalDibatalkanSemua() throws Exception {
+        int before = stock(1);
+        assertThrows(IllegalStateException.class, () -> Db.inTransaction(conn -> {
+            conn.createStatement().executeUpdate("UPDATE books SET stock = stock + 10 WHERE id=1");
+            throw new IllegalStateException("gagal di tengah jalan");
+        }));
+        assertEquals(before, stock(1));
     }
 
     @Test

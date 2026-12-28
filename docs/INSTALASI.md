@@ -78,9 +78,9 @@ mvn javafx:run
 
 | Role | Username | Password |
 |---|---|---|
-| Admin | `admin` | `admin` |
-| Pustakawan | `pustaka` | `pustaka` |
-| Mahasiswa | `mhs001` | `mhs001` |
+| Admin | `admin` | `admin123` |
+| Pustakawan | `pustaka` | `pustaka123` |
+| Mahasiswa | `mhs001` | `mhs123` |
 
 ## 7. Menjalankan test (opsional)
 

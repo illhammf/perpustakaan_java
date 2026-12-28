@@ -139,23 +139,20 @@ public class UserDao {
 
     // ADMIN: delete user
     public void deleteUser(int id) throws Exception {
-        try (Connection conn = Db.getConnection()) {
-            conn.setAutoCommit(false);
-            try {
+        try {
+            Db.inTransaction(conn -> {
                 // kunci user supaya tidak ada peminjaman baru yang masuk di tengah penghapusan
                 execute(conn, "SELECT id FROM users WHERE id=? FOR UPDATE", id);
                 if (hasActiveLoans(conn, id)) {
                     throw new IllegalStateException("User masih punya pinjaman aktif. Kembalikan bukunya dulu.");
                 }
                 execute(conn, "DELETE FROM users WHERE id=?", id);
-                conn.commit();
-            } catch (Exception ex) {
-                conn.rollback();
-                if (ex instanceof SQLException sql && FOREIGN_KEY_VIOLATION.equals(sql.getSQLState())) {
-                    throw new IllegalStateException("User tidak bisa dihapus karena punya riwayat peminjaman.", ex);
-                }
-                throw ex;
+            });
+        } catch (SQLException ex) {
+            if (FOREIGN_KEY_VIOLATION.equals(ex.getSQLState())) {
+                throw new IllegalStateException("User tidak bisa dihapus karena punya riwayat peminjaman.", ex);
             }
+            throw ex;
         }
     }
 
