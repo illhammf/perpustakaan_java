@@ -104,6 +104,7 @@
 
                 <HBox spacing="10" alignment="CENTER_LEFT">
                     <Button text="Refresh Data" onAction="#handleRefresh" styleClass="btn-ghost"/>
+                    <Button text="Edit Tanggal" onAction="#handleEditLoanDates" styleClass="btn-ghost"/>
                     <Button text="Kembalikan Terpilih" onAction="#handleReturnSelected" styleClass="btn-primary"/>
                 </HBox>
 
@@ -117,6 +118,7 @@
                         <TableColumn fx:id="colDueDate" text="Jatuh Tempo" prefWidth="160"/>
                         <TableColumn fx:id="colStatus" text="Status" prefWidth="160"/>
                         <TableColumn fx:id="colFine" text="Denda" prefWidth="120"/>
+                        <TableColumn fx:id="colNote" text="Keterangan" prefWidth="280"/>
                     </columns>
                 </TableView>
             </VBox>
