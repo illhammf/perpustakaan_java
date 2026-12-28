@@ -1,6 +1,8 @@
 package com.library.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.concurrent.Callable;
@@ -17,15 +19,19 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.layout.BorderPane;
+import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @EnabledIfSystemProperty(named = TestDb.PROPERTY, matches = ".+")
 class DashboardUiTest {
@@ -40,7 +46,7 @@ class DashboardUiTest {
     void setUp() throws Exception {
         TestDb.reset();
         TestDb.exec("UPDATE loans SET loan_date=CURRENT_DATE-10, due_date=CURRENT_DATE-3");
-        Session.setCurrentUser(new AuthService().login("mhs001", "mhs001"));
+        Session.setCurrentUser(new AuthService().login("mhs001", "mhs123"));
     }
 
     @AfterEach
@@ -59,19 +65,43 @@ class DashboardUiTest {
     }
 
     @Test
-    void logoutMahasiswaMempertahankanSceneBesertaCssNya() throws Exception {
+    void pustakawanMelihatDendaBerjalan() throws Exception {
+        assertEquals(6000, onFx(() -> fineShown("Pustakawan")));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"admin, admin123, Dashboard Admin", "pustaka, pustaka123, Dashboard Pustakawan", "mhs001, mhs123, Dashboard Mahasiswa"})
+    void akunContohMasukKeDashboardSesuaiRole(String username, String password, String title) throws Exception {
+        String shown = onFx(() -> {
+            FXMLLoader loader = loader("Login");
+            Stage stage = new Stage();
+            stage.setScene(new Scene(loader.load()));
+            TextField usernameField = (TextField) loader.getNamespace().get("usernameField");
+            usernameField.setText(username);
+            ((TextField) loader.getNamespace().get("passwordField")).setText(password);
+
+            loader.<LoginController>getController().handleLogin(new ActionEvent(usernameField, null));
+
+            Labeled titleLabel = (Labeled) stage.getScene().getRoot().lookup(".topbar-title");
+            return titleLabel == null ? "tetap di login" : titleLabel.getText();
+        });
+        assertEquals(title, shown);
+    }
+
+    /** Scene harus tetap sama, karena app.css menempel di scene. */
+    @ParameterizedTest
+    @ValueSource(strings = {"Admin", "Pustakawan", "Mahasiswa"})
+    void logoutKembaliKeLoginDiSceneYangSama(String view) throws Exception {
         onFx(() -> {
-            FXMLLoader loader = loader("Mahasiswa");
-            BorderPane root = loader.load();
-            Button logout = new Button();
-            root.setBottom(logout);
-            Scene scene = new Scene(root);
+            Scene scene = new Scene(loader(view).load());
             Stage stage = new Stage();
             stage.setScene(scene);
 
-            loader.<MahasiswaController>getController().handleLogout(new ActionEvent(logout, null));
+            ((Button) scene.getRoot().lookup(".btn-danger")).fire();
 
             assertSame(scene, stage.getScene());
+            assertNotNull(scene.getRoot().lookup(".login-card"));
+            assertNull(Session.getCurrentUser());
             return null;
         });
     }
