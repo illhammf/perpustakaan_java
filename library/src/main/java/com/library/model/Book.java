@@ -7,6 +7,10 @@ public class Book {
     private int stock;
     private String coverPath;
     private String description;
+    private String isbn;
+    private String publisher;
+    private Integer publishYear; // null = tidak diisi
+    private String category;
 
     public Book() {}
 
@@ -36,4 +40,16 @@ public class Book {
 
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+
+    public String getIsbn() { return isbn; }
+    public void setIsbn(String isbn) { this.isbn = isbn; }
+
+    public String getPublisher() { return publisher; }
+    public void setPublisher(String publisher) { this.publisher = publisher; }
+
+    public Integer getPublishYear() { return publishYear; }
+    public void setPublishYear(Integer publishYear) { this.publishYear = publishYear; }
+
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
 }

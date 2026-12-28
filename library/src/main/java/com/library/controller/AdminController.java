@@ -10,6 +10,7 @@ import com.library.model.Role;
 import com.library.model.User;
 import com.library.service.AdminService;
 import com.library.util.DialogUtil;
+import com.library.util.FineCalculator;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -88,7 +89,7 @@ public class AdminController {
             colStatus.setCellValueFactory(c -> new javafx.beans.property.SimpleStringProperty(n(c.getValue().getStatus())));
         }
         if (colFine != null) {
-            colFine.setCellValueFactory(c -> new javafx.beans.property.SimpleObjectProperty<>(c.getValue().getFine()));
+            colFine.setCellValueFactory(c -> new javafx.beans.property.SimpleObjectProperty<>(FineCalculator.fineOf(c.getValue(), LocalDate.now())));
         }
 
         handleRefreshLoansSilently();
@@ -305,10 +306,8 @@ public class AdminController {
         try {
             service.updateLoanDates(selected.getId(), newLoan, newDue);
 
-            // update object lokal biar table langsung refresh
-            selected.setLoanDate(newLoan);
-            selected.setDueDate(newDue);
-            loanTable.refresh();
+            // muat ulang dari DB biar status & denda ikut benar
+            handleRefreshLoans();
 
             setLoanMsgOk("Tanggal berhasil diupdate (Loan ID: " + selected.getId() + ")");
             DialogUtil.showSuccess("Berhasil", "Tanggal pinjam & jatuh tempo berhasil diperbarui.");
@@ -339,7 +338,7 @@ public class AdminController {
         if (res.isEmpty() || res.get() != ButtonType.OK) return;
 
         try {
-            service.returnBook(selected.getId(), 1000);
+            service.returnBook(selected.getId());
             DialogUtil.showSuccess("Berhasil", "Buku berhasil dikembalikan.");
             handleRefreshLoans();
         } catch (Exception ex) {

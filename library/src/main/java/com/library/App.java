@@ -1,25 +1,14 @@
 package com.library;
 
 import javafx.application.Application;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Scene;
-import javafx.stage.Stage;
 
-public class App extends Application {
-    @Override
-    public void start(Stage stage) throws Exception {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/library/view/Login.fxml"));
-        Scene scene = new Scene(loader.load());
-
-        // >>> TAMBAH INI
-        scene.getStylesheets().add(getClass().getResource("/com/library/view/app.css").toExternalForm());
-
-        stage.setTitle("Sistem Informasi Perpustakaan Kampus");
-        stage.setScene(scene);
-        stage.show();
-    }
-
+/**
+ * Titik masuk aplikasi (Run file ini).
+ * Sengaja tidak "extends Application": Java menolak main class seperti itu kalau JavaFX ada di
+ * classpath ("JavaFX runtime components are missing").
+ */
+public class App {
     public static void main(String[] args) {
-        launch(args);
+        Application.launch(LibraryApp.class, args);
     }
 }

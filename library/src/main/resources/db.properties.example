@@ -1,0 +1,5 @@
+# Salin file ini menjadi db.properties, lalu isi sesuai PostgreSQL kamu.
+# db.properties tidak ikut Git, jadi password aman ditulis di sana.
+db.url=jdbc:postgresql://localhost:5432/perpustakaan_kampus
+db.user=postgres
+db.password=password_kamu

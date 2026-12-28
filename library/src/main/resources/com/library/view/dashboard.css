@@ -66,6 +66,11 @@
     -fx-font-weight: 800;
 }
 
+.sidebar-overdue {
+    -fx-text-fill: #fca5a5;
+    -fx-font-weight: 800;
+}
+
 /* ===== CONTENT ===== */
 .content-wrap {
     -fx-background-color: #f3f6fb;

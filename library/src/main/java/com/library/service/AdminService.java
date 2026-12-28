@@ -72,10 +72,9 @@ public class AdminService {
         return loanDao.findActiveLoans();
     }
 
-    public void returnBook(int loanId, int finePerDay) throws Exception {
+    public void returnBook(int loanId) throws Exception {
         if (loanId <= 0) throw new IllegalArgumentException("Loan ID tidak valid.");
-        if (finePerDay < 0) throw new IllegalArgumentException("Denda per hari tidak valid.");
-        loanDao.returnBookTx(loanId, finePerDay);
+        loanDao.returnBookTx(loanId);
     }
 
     public void updateLoanDates(int loanId, LocalDate loanDate, LocalDate dueDate) throws Exception {

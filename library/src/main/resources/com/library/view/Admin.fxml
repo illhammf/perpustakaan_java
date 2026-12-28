@@ -69,16 +69,16 @@
                         <TextField fx:id="searchField"
                                    promptText="Cari username / nama..."
                                    HBox.hgrow="ALWAYS"
-                                   styleClass="topbar-search"
+                                   styleClass="search-field"
                                    onAction="#handleSearch"/>
 
-                        <Button text="Cari" onAction="#handleSearch" styleClass="topbar-btn"/>
+                        <Button text="Cari" onAction="#handleSearch" styleClass="btn-ghost"/>
 
                         <Region HBox.hgrow="ALWAYS"/>
 
                         <Button text="Tambah User" onAction="#handleAdd" styleClass="btn-primary"/>
-                        <Button text="Edit User" onAction="#handleEdit" styleClass="topbar-btn"/>
-                        <Button text="Hapus User" onAction="#handleDelete" styleClass="topbar-btn"/>
+                        <Button text="Edit User" onAction="#handleEdit" styleClass="btn-ghost"/>
+                        <Button text="Hapus User" onAction="#handleDelete" styleClass="btn-ghost"/>
                     </HBox>
 
                     <Label fx:id="msgLabel" text="" styleClass="msg"/>
@@ -105,9 +105,9 @@
                     </VBox>
 
                     <HBox spacing="10" alignment="CENTER_LEFT">
-                        <Button text="Refresh Loans" onAction="#handleRefreshLoans" styleClass="topbar-btn"/>
+                        <Button text="Refresh Loans" onAction="#handleRefreshLoans" styleClass="btn-ghost"/>
                         <Button text="Edit Tanggal" onAction="#handleEditLoanDates" styleClass="btn-primary"/>
-                        <Button text="Kembalikan" onAction="#handleReturnSelected" styleClass="topbar-btn"/>
+                        <Button text="Kembalikan" onAction="#handleReturnSelected" styleClass="btn-ghost"/>
 
                         <Region HBox.hgrow="ALWAYS"/>
                     </HBox>
