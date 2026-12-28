@@ -83,8 +83,8 @@
                     </TableView>
 
                     <HBox spacing="10" alignment="CENTER_RIGHT">
-                        <Button fx:id="btnReturn" text="Kembalikan" onAction="#handleReturnSelected" styleClass="topbar-btn"/>
-                        <Button text="Refresh Pinjaman" onAction="#loadLoans" styleClass="topbar-btn"/>
+                        <Button fx:id="btnReturn" text="Kembalikan" onAction="#handleReturnSelected" styleClass="btn-ghost"/>
+                        <Button text="Refresh Pinjaman" onAction="#loadLoans" styleClass="btn-ghost"/>
                     </HBox>
                 </VBox>
 

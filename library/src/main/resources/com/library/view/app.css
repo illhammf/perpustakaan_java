@@ -133,5 +133,46 @@
     -fx-text-fill: #0f172a;
 }
 
+/* ====== Login ====== */
+.login-root {
+    -fx-background-color: #f5f7fb;
+}
+
+.login-card {
+    -fx-background-color: white;
+    -fx-background-radius: 20;
+    -fx-padding: 40 36 40 36;
+    -fx-max-height: 420;
+    -fx-effect: dropshadow(gaussian, rgba(15,23,42,0.14), 24, 0, 0, 8);
+}
+
+.login-field {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-color: #cbd5e1;
+    -fx-padding: 11 14 11 14;
+}
+.login-field:focused {
+    -fx-border-color: #F18216;
+}
+
+.btn-login {
+    -fx-background-color: #F18216;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: 800;
+    -fx-background-radius: 12;
+    -fx-padding: 11 14 11 14;
+    -fx-cursor: hand;
+}
+.btn-login:hover { -fx-background-color: #e77712; }
+
+.error-text {
+    -fx-text-fill: #dc2626;
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+}
+
 /* Dialog styling */
 /* dialog styles moved to dialog.css */
