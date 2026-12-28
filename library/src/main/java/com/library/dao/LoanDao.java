@@ -10,13 +10,15 @@ import java.util.List;
 
 import com.library.config.Db;
 import com.library.model.Loan;
+import com.library.util.FineCalculator;
 
 public class LoanDao {
 
     public List<Loan> findLoansByUser(int userId) throws Exception {
         String sql = """
             SELECT l.id, l.user_id, l.book_id, b.title AS book_title,
-                   l.loan_date, l.due_date, l.return_date, l.status, l.fine
+                   l.loan_date, l.due_date, l.return_date, l.fine,
+                   CASE WHEN l.return_date IS NOT NULL THEN 'DIKEMBALIKAN' ELSE l.status END AS status
             FROM loans l
             JOIN books b ON b.id = l.book_id
             WHERE l.user_id = ?
@@ -121,6 +123,10 @@ public class LoanDao {
             conn.setAutoCommit(false);
             try {
                 int stock = getStockForUpdate(conn, bookId);
+                // baris buku sudah dikunci, jadi dua peminjaman bersamaan tidak bisa lolos dari cek ini
+                if (hasActiveLoan(conn, userId, bookId)) {
+                    throw new IllegalStateException("Buku ini sudah kamu pinjam dan belum dikembalikan.");
+                }
                 if (stock <= 0) throw new IllegalStateException("Stok buku habis.");
 
                 LocalDate loanDate = LocalDate.now();
@@ -155,7 +161,7 @@ public class LoanDao {
     }
 
     /** TRANSAKSI: Kembali */
-    public void returnBookTx(int loanId, int finePerDay) throws Exception {
+    public void returnBookTx(int loanId) throws Exception {
         try (Connection conn = Db.getConnection()) {
             conn.setAutoCommit(false);
             try {
@@ -164,21 +170,16 @@ public class LoanDao {
                 if (row.returnDate != null) throw new IllegalStateException("Buku ini sudah dikembalikan.");
 
                 LocalDate today = LocalDate.now();
-                long lateDays = java.time.temporal.ChronoUnit.DAYS.between(row.dueDate, today);
-                int fine = (lateDays > 0) ? (int) lateDays * finePerDay : 0;
-
-                // catatan: status final saat kembali
-                String status = (lateDays > 0) ? "TERLAMBAT" : "DIKEMBALIKAN";
+                int fine = FineCalculator.calculate(row.dueDate, today);
 
                 try (PreparedStatement ps = conn.prepareStatement("""
                     UPDATE loans
-                    SET return_date=?, status=?, fine=?
+                    SET return_date=?, status='DIKEMBALIKAN', fine=?
                     WHERE id=?
                 """)) {
                     ps.setDate(1, Date.valueOf(today));
-                    ps.setString(2, status);
-                    ps.setInt(3, fine);
-                    ps.setInt(4, loanId);
+                    ps.setInt(2, fine);
+                    ps.setInt(3, loanId);
                     ps.executeUpdate();
                 }
 
@@ -205,6 +206,17 @@ public class LoanDao {
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw new IllegalStateException("Buku tidak ditemukan.");
                 return rs.getInt("stock");
+            }
+        }
+    }
+
+    private boolean hasActiveLoan(Connection conn, int userId, int bookId) throws Exception {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT 1 FROM loans WHERE user_id=? AND book_id=? AND return_date IS NULL")) {
+            ps.setInt(1, userId);
+            ps.setInt(2, bookId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
             }
         }
     }

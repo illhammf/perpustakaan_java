@@ -6,7 +6,9 @@ import com.library.dao.LoanDao;
 import com.library.model.Book;
 import com.library.model.Loan;
 import com.library.model.User;
+import com.library.util.CoverResolver;
 import com.library.util.DialogUtil;
+import com.library.util.FineCalculator;
 
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
@@ -15,7 +17,6 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -23,7 +24,8 @@ import javafx.scene.layout.*;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
-import java.io.InputStream;
+import java.net.URL;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -111,7 +113,7 @@ public class MahasiswaController {
                 data.getValue().getDueDate() == null ? "-" : data.getValue().getDueDate().format(fmt)
         ));
         colStatus.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(n(data.getValue().getStatus())));
-        colFine.setCellValueFactory(data -> new javafx.beans.property.SimpleObjectProperty<>(data.getValue().getFine()));
+        colFine.setCellValueFactory(data -> new javafx.beans.property.SimpleObjectProperty<>(FineCalculator.fineOf(data.getValue(), LocalDate.now())));
     }
 
     // ==========================
@@ -194,7 +196,7 @@ public class MahasiswaController {
         iv.setFitHeight(150);
         iv.setPreserveRatio(false);
 
-        boolean loaded = tryLoadCoverById(iv, b.getId());
+        boolean loaded = tryLoadCover(iv, b);
         if (loaded) coverBox.getChildren().add(iv);
         else {
             Label no = new Label("No Cover");
@@ -228,17 +230,14 @@ public class MahasiswaController {
         return card;
     }
 
-    private boolean tryLoadCoverById(ImageView iv, int bookId) {
-        String[] exts = {"jpg", "jpeg", "png"};
-        for (String ext : exts) {
-            String path = "/com/library/assets/covers/book_" + bookId + "." + ext;
-            try (InputStream is = getClass().getResourceAsStream(path)) {
-                if (is == null) continue;
-                iv.setImage(new Image(is));
-                return true;
-            } catch (Exception ignored) {}
-        }
-        return false;
+    private boolean tryLoadCover(ImageView iv, Book b) {
+        URL url = CoverResolver.resolve(b.getCoverPath(), b.getId()).orElse(null);
+        if (url == null) return false;
+
+        Image image = new Image(url.toExternalForm());
+        if (image.isError()) return false;
+        iv.setImage(image);
+        return true;
     }
 
     private void showBookDetail(Book b) {
@@ -406,8 +405,7 @@ public class MahasiswaController {
         if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
 
         try {
-            int finePerDay = 5000;
-            loanDao.returnBookTx(selected.getId(), finePerDay);
+            loanDao.returnBookTx(selected.getId());
 
             DialogUtil.showSuccess("Berhasil", "Buku berhasil dikembalikan.");
             loadBooksToTiles();
@@ -523,7 +521,7 @@ public class MahasiswaController {
 
             Stage stage = (Stage) ((Button) event.getSource()).getScene().getWindow();
             Parent root = FXMLLoader.load(getClass().getResource("/com/library/view/Login.fxml"));
-            stage.setScene(new Scene(root));
+            stage.getScene().setRoot(root); // scene tetap sama supaya app.css tidak hilang
 
         } catch (Exception ex) {
             DialogUtil.showError("Logout gagal", ex);
@@ -534,7 +532,7 @@ public class MahasiswaController {
         try {
             Stage stage = (Stage) tileBooks.getScene().getWindow();
             Parent root = FXMLLoader.load(getClass().getResource("/com/library/view/Login.fxml"));
-            stage.setScene(new Scene(root));
+            stage.getScene().setRoot(root);
         } catch (Exception ignored) {}
     }
 

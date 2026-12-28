@@ -44,6 +44,8 @@ public class LibraryService {
         if (b.getTitle() == null || b.getTitle().isBlank()) throw new IllegalArgumentException("Judul wajib diisi.");
         if (b.getAuthor() == null || b.getAuthor().isBlank()) throw new IllegalArgumentException("Penulis wajib diisi.");
         if (b.getStock() < 0) throw new IllegalArgumentException("Stok tidak boleh negatif.");
+        Integer year = b.getPublishYear();
+        if (year != null && (year < 1900 || year > 2100)) throw new IllegalArgumentException("Tahun terbit harus antara 1900 dan 2100.");
     }
 
     // ==== LOANS ====
@@ -72,10 +74,9 @@ public class LibraryService {
         loanDao.borrowBookTx(userId, bookId, daysDue);
     }
 
-    public void returnBook(int loanId, int finePerDay) throws Exception {
+    public void returnBook(int loanId) throws Exception {
         if (loanId <= 0) throw new IllegalArgumentException("Loan ID tidak valid.");
-        if (finePerDay < 0) throw new IllegalArgumentException("Fine per hari tidak valid.");
-        loanDao.returnBookTx(loanId, finePerDay);
+        loanDao.returnBookTx(loanId);
     }
 
     // ✅ UPDATE TANGGAL PINJAM & JATUH TEMPO

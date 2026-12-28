@@ -11,6 +11,10 @@ public class Db {
     private static final String PASS = "ilham1023";
 
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASS);
+        // Bisa ditimpa lewat -Ddb.url / -Ddb.user / -Ddb.password (dipakai saat testing)
+        return DriverManager.getConnection(
+                System.getProperty("db.url", URL),
+                System.getProperty("db.user", USER),
+                System.getProperty("db.password", PASS));
     }
 }

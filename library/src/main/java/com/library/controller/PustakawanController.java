@@ -1,7 +1,7 @@
 package com.library.controller;
 
+import java.io.File;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 import com.library.Session;
@@ -9,6 +9,7 @@ import com.library.model.Book;
 import com.library.model.Loan;
 import com.library.service.LibraryService;
 import com.library.util.DialogUtil;
+import com.library.util.FineCalculator;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -18,15 +19,15 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
 public class PustakawanController {
 
     private final LibraryService service = new LibraryService();
-
-    // ✅ denda per hari realtime
-    private static final int FINE_PER_DAY = 2000;
 
     // ===== SIDEBAR / HEADER =====
     @FXML private Label pageTitleLabel;
@@ -89,9 +90,9 @@ public class PustakawanController {
         // status dari DB (markOverdueLoans sudah update TERLAMBAT)
         colStatus.setCellValueFactory(c -> new javafx.beans.property.SimpleStringProperty(n(c.getValue().getStatus())));
 
-        // ✅ Fine realtime: kalau belum return dan telat → hitung hari telat * 2000
+        // ✅ Fine realtime: kalau belum return dan telat → hitung denda berjalan
         colFine.setCellValueFactory(c ->
-                new javafx.beans.property.SimpleObjectProperty<>(computeRealtimeFine(c.getValue()))
+                new javafx.beans.property.SimpleObjectProperty<>(FineCalculator.fineOf(c.getValue(), LocalDate.now()))
         );
 
         // ✅ kolom keterangan
@@ -367,7 +368,7 @@ public class PustakawanController {
     }
 
     // ==========================
-    // RETURN (fine per hari = 2000)
+    // RETURN
     // ==========================
     @FXML
     public void handleReturnSelected() {
@@ -379,7 +380,7 @@ public class PustakawanController {
         }
 
         try {
-            service.returnBook(selected.getId(), FINE_PER_DAY);
+            service.returnBook(selected.getId());
             setLoanMsgOk("Pengembalian sukses. Status & denda terupdate.");
             DialogUtil.showSuccess("Berhasil", "Buku berhasil dikembalikan.");
             refreshLoans();
@@ -402,8 +403,23 @@ public class PustakawanController {
         TextField author = new TextField(existing == null ? "" : n(existing.getAuthor()));
         TextField stock = new TextField(existing == null ? "0" : String.valueOf(existing.getStock()));
         TextField coverPath = new TextField(existing == null ? "" : n(existing.getCoverPath()));
+        TextField isbn = new TextField(existing == null ? "" : n(existing.getIsbn()));
+        TextField publisher = new TextField(existing == null ? "" : n(existing.getPublisher()));
+        TextField year = new TextField(existing == null || existing.getPublishYear() == null ? "" : existing.getPublishYear().toString());
+        TextField category = new TextField(existing == null ? "" : n(existing.getCategory()));
         TextArea description = new TextArea(existing == null ? "" : n(existing.getDescription()));
         description.setPrefRowCount(4);
+
+        Button chooseCover = new Button("Pilih...");
+        chooseCover.setOnAction(e -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Pilih gambar cover");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Gambar", "*.jpg", "*.jpeg", "*.png"));
+            File file = chooser.showOpenDialog(dialog.getDialogPane().getScene().getWindow());
+            if (file != null) coverPath.setText(file.getAbsolutePath());
+        });
+        HBox coverBox = new HBox(8, coverPath, chooseCover);
+        HBox.setHgrow(coverPath, Priority.ALWAYS);
 
         GridPane gp = new GridPane();
         gp.setHgap(10); gp.setVgap(10);
@@ -412,8 +428,12 @@ public class PustakawanController {
         gp.addRow(0, new Label("Judul*"), title);
         gp.addRow(1, new Label("Penulis*"), author);
         gp.addRow(2, new Label("Stok*"), stock);
-        gp.addRow(3, new Label("Cover Path"), coverPath);
-        gp.addRow(4, new Label("Deskripsi"), description);
+        gp.addRow(3, new Label("ISBN"), isbn);
+        gp.addRow(4, new Label("Penerbit"), publisher);
+        gp.addRow(5, new Label("Tahun Terbit"), year);
+        gp.addRow(6, new Label("Kategori"), category);
+        gp.addRow(7, new Label("Cover"), coverBox);
+        gp.addRow(8, new Label("Deskripsi"), description);
 
         dialog.getDialogPane().setContent(gp);
 
@@ -442,12 +462,26 @@ public class PustakawanController {
                 return null;
             }
 
+            Integer publishYear = null;
+            if (!n(year.getText()).isBlank()) {
+                try {
+                    publishYear = Integer.valueOf(year.getText().trim());
+                } catch (NumberFormatException ex) {
+                    DialogUtil.showWarning("Input salah", "Tahun terbit harus berupa angka.");
+                    return null;
+                }
+            }
+
             Book b = new Book();
             if (existing != null) b.setId(existing.getId());
             b.setTitle(t.trim());
             b.setAuthor(a.trim());
             b.setStock(st);
             b.setCoverPath(coverPath.getText() == null ? null : coverPath.getText().trim());
+            b.setIsbn(isbn.getText());
+            b.setPublisher(publisher.getText());
+            b.setPublishYear(publishYear);
+            b.setCategory(category.getText());
             b.setDescription(description.getText() == null ? null : description.getText().trim());
             return b;
         });
@@ -457,24 +491,8 @@ public class PustakawanController {
     }
 
     // ==========================
-    // ✅ REALTIME FINE + NOTE
+    // KETERANGAN PINJAMAN
     // ==========================
-    private int computeRealtimeFine(Loan l) {
-        if (l == null) return 0;
-
-        // kalau sudah dikembalikan → pakai fine DB (final)
-        if (l.getReturnDate() != null) return l.getFine();
-
-        LocalDate due = l.getDueDate();
-        if (due == null) return 0;
-
-        LocalDate today = LocalDate.now();
-        long lateDays = ChronoUnit.DAYS.between(due, today);
-
-        if (lateDays <= 0) return 0;
-        return (int) lateDays * FINE_PER_DAY;
-    }
-
     private String buildNote(Loan l) {
         if (l == null) return "";
 
@@ -488,10 +506,10 @@ public class PustakawanController {
         if (due == null) return "Due date kosong";
 
         LocalDate today = LocalDate.now();
-        long lateDays = ChronoUnit.DAYS.between(due, today);
+        long lateDays = FineCalculator.lateDays(due, today);
 
-        if (lateDays <= 0) return "Aman (belum jatuh tempo)";
-        return "Telat " + lateDays + " hari • Estimasi denda: " + (lateDays * FINE_PER_DAY);
+        if (lateDays == 0) return "Aman (belum jatuh tempo)";
+        return "Telat " + lateDays + " hari • Estimasi denda: " + FineCalculator.calculate(due, today);
     }
 
     // ==========================

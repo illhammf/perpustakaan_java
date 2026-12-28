@@ -3,6 +3,7 @@ package com.library.dao;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,6 +12,8 @@ import com.library.model.Role;
 import com.library.model.User;
 
 public class UserDao {
+
+    private static final String FOREIGN_KEY_VIOLATION = "23503";
 
     public User findByUsernameAndPassword(String username, String password) throws Exception {
         String sql =
@@ -136,11 +139,40 @@ public class UserDao {
 
     // ADMIN: delete user
     public void deleteUser(int id) throws Exception {
-        String sql = "DELETE FROM users WHERE id=?";
-        try (Connection conn = Db.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = Db.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                // kunci user supaya tidak ada peminjaman baru yang masuk di tengah penghapusan
+                execute(conn, "SELECT id FROM users WHERE id=? FOR UPDATE", id);
+                if (hasActiveLoans(conn, id)) {
+                    throw new IllegalStateException("User masih punya pinjaman aktif. Kembalikan bukunya dulu.");
+                }
+                execute(conn, "DELETE FROM users WHERE id=?", id);
+                conn.commit();
+            } catch (Exception ex) {
+                conn.rollback();
+                if (ex instanceof SQLException sql && FOREIGN_KEY_VIOLATION.equals(sql.getSQLState())) {
+                    throw new IllegalStateException("User tidak bisa dihapus karena punya riwayat peminjaman.", ex);
+                }
+                throw ex;
+            }
+        }
+    }
+
+    private boolean hasActiveLoans(Connection conn, int userId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT 1 FROM loans WHERE user_id=? AND return_date IS NULL LIMIT 1")) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    private void execute(Connection conn, String sql, int id) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            ps.execute();
         }
     }
 }
