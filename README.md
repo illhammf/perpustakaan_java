@@ -114,9 +114,9 @@ perpustakaan_java/
 **Yang harus disiapkan:** Git, JDK 17 atau lebih baru, Maven, dan PostgreSQL.
 Belum punya, atau ada error? Ikuti [panduan instalasi lengkap](docs/INSTALASI.md).
 
-1. **Clone repository** (versi terbaru ada di branch `tambah_logika_loan`):
+1. **Clone repository**:
    ```bash
-   git clone -b tambah_logika_loan https://github.com/illhammf/perpustakaan_java.git
+   git clone https://github.com/illhammf/perpustakaan_java.git
    cd perpustakaan_java
    ```
 2. **Buat database dan import datanya:**

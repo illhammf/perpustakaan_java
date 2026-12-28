@@ -21,11 +21,9 @@ Panduan ini untuk menjalankan aplikasi dari nol. Contoh perintahnya bisa dipakai
 ## 2. Clone project
 
 ```bash
-git clone -b tambah_logika_loan https://github.com/illhammf/perpustakaan_java.git
+git clone https://github.com/illhammf/perpustakaan_java.git
 cd perpustakaan_java
 ```
-
-`-b tambah_logika_loan` diperlukan karena versi terbaru ada di branch itu.
 
 ## 3. Siapkan database
 
