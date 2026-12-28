@@ -85,9 +85,11 @@ perpustakaan_java/
         │   ├── model/               # Book, Loan, Role, User
         │   ├── service/             # Validasi dan logika bisnis
         │   └── util/                # Dialog, denda, cover buku
-        ├── main/resources/com/library/
-        │   ├── assets/              # Gambar dan cover buku
-        │   └── view/                # FXML dan CSS
+        ├── main/resources/
+        │   ├── db.properties.example  # Contoh pengaturan database
+        │   └── com/library/
+        │       ├── assets/          # Gambar dan cover buku
+        │       └── view/            # FXML dan CSS
         └── test/java/com/library/   # Test otomatis
 ```
 
@@ -122,7 +124,10 @@ Belum punya, atau ada error? Ikuti [panduan instalasi lengkap](docs/INSTALASI.md
    psql -U postgres -c "CREATE DATABASE perpustakaan_kampus"
    psql -U postgres -d perpustakaan_kampus -f docs/perpustakaan_kampus.sql
    ```
-3. **Sesuaikan `USER` dan `PASS` PostgreSQL** di [`Db.java`](library/src/main/java/com/library/config/Db.java).
+3. **Atur koneksi database:** salin file contoh, lalu isi `db.password` dengan password PostgreSQL kamu.
+   ```bash
+   cp library/src/main/resources/db.properties.example library/src/main/resources/db.properties
+   ```
 4. **Jalankan aplikasi:**
    ```bash
    cd library

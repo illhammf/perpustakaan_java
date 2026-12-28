@@ -47,15 +47,22 @@ psql -U postgres -d perpustakaan_kampus -f docs/perpustakaan_kampus.sql
 
 ## 4. Atur koneksi database
 
-Buka `library/src/main/java/com/library/config/Db.java`, lalu sesuaikan dengan PostgreSQL kamu:
+Salin file contohnya (dari folder `perpustakaan_java`):
 
-```java
-private static final String URL = "jdbc:postgresql://localhost:5432/perpustakaan_kampus";
-private static final String USER = "postgres";
-private static final String PASS = "password_kamu";
+```bash
+cp library/src/main/resources/db.properties.example library/src/main/resources/db.properties
 ```
 
-Jangan ikut meng-commit password pribadimu.
+Buka `db.properties` yang baru, lalu sesuaikan dengan PostgreSQL kamu:
+
+```properties
+db.url=jdbc:postgresql://localhost:5432/perpustakaan_kampus
+db.user=postgres
+db.password=password_kamu
+```
+
+`db.properties` sudah masuk `.gitignore`, jadi password kamu tidak ikut ter-push.
+Kalau password mengandung `\`, tulis dua kali (`\\`).
 
 ## 5. Jalankan aplikasi
 
@@ -98,8 +105,9 @@ mvn test "-Dtest.db.url=jdbc:postgresql://localhost:5432/perpustakaan_test"
 | Gejala | Penyebab dan solusi |
 |---|---|
 | `JavaFX runtime components are missing` | Yang dijalankan bukan `App.java`. Jalankan `App.java`, jangan `LibraryApp.java`. |
-| Muncul "Terjadi kesalahan saat login" | Biasanya koneksi database gagal. Pastikan PostgreSQL menyala dan isi `Db.java` benar. Detail error ada di terminal. |
-| `password authentication failed` | `USER` atau `PASS` di `Db.java` salah. |
+| Muncul "Terjadi kesalahan saat login" | Biasanya koneksi database gagal. Pastikan PostgreSQL menyala dan isi `db.properties` benar. Detail error ada di terminal. |
+| `password authentication failed` | `db.user` atau `db.password` di `db.properties` salah. |
+| `Pengaturan db.url belum ada` | File `db.properties` belum dibuat, ulangi langkah 4. |
 | `database "perpustakaan_kampus" does not exist` | Database belum dibuat, ulangi langkah 3. |
 | `relation "users" does not exist` | File SQL belum di-import, ulangi langkah 3. |
 | "Username atau password salah" | Akun tidak ada di tabel `users`. Cek isinya lewat pgAdmin. |
