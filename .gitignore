@@ -1,0 +1,34 @@
+# Hasil compile (dibuat ulang otomatis oleh Maven / VS Code)
+target/
+*.class
+
+# Rahasia: password dan konfigurasi pribadi
+db.properties
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Backup database (bisa berisi data asli)
+*.dump
+*.backup
+*.bak
+
+# Log dan crash report
+*.log
+hs_err_pid*
+replay_pid*
+
+# IDE dan tools
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.github/modernize/
+
+# Sistem operasi
+.DS_Store
+Thumbs.db
+Desktop.ini
