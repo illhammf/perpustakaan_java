@@ -1,19 +1,15 @@
 package com.library;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import javafx.application.Application;
 import org.junit.jupiter.api.Test;
 
-/**
- * Unit test for simple App.
- */
-public class AppTest {
+class AppTest {
 
-    /**
-     * Rigorous Test :-)
-     */
+    /** Java menolak menjalankan main class turunan Application dari classpath (tombol Run di VS Code). */
     @Test
-    public void shouldAnswerWithTrue() {
-        assertTrue(true);
+    void appBisaDijalankanDariClasspath() {
+        assertFalse(Application.class.isAssignableFrom(App.class));
     }
 }
